@@ -33,6 +33,7 @@ CANVAS = 1500      # floor margin 350px each side. Rotation 25dg bbox 1045px,
                    # grid margin 126px over 200 samples (see lab notebook).
 TURB = ["zero", "low", "medium", "high"]
 WARPED_FRAC = 0.8  # fraction of samples rendered with warp + underwater
+REALISTIC_FRAC = 0.35  # laminate border + sunlit floor: the real-venue domain
 
 
 def make_sample(rng, warped, turb=None):
@@ -44,15 +45,28 @@ def make_sample(rng, warped, turb=None):
     uniform turbidity draw (used to oversample hard frames like 'high')."""
     mask = random_mask(seed=rng.integers(0, 2**31 - 1))
     grid = render_grid_from_mask(mask, cell_size=CELL)
-    canvas = Image.new("RGB", (CANVAS, CANVAS), (0, 60, 90))  # murky pool floor
-    off = (CANVAS - CELL * 10) // 2
-    canvas.paste(grid, (off, off))
+    # realistic scene: laminated sheet carries a white border around the print,
+    # sunlit floor caustics outshine the cells (the real-venue failure domain)
+    realistic = rng.random() < REALISTIC_FRAC
+    if realistic:
+        # half the venue sheets are borderless: cells run to the sheet edge
+        border = int(rng.integers(40, 61)) if rng.random() < 0.5 else 0
+        side = CELL * 10 + 2 * border
+        sheet = Image.new("RGB", (side, side), (235, 240, 245))
+        sheet.paste(grid, (border, border))
+        floor, cscale = (10, 70, 100), 2.2
+    else:
+        sheet, floor, cscale = grid, (0, 60, 90), 1.0
+    canvas = Image.new("RGB", (CANVAS, CANVAS), floor)
+    off = (CANVAS - sheet.size[0]) // 2
+    canvas.paste(sheet, (off, off))
     if warped:
         canvas = apply_all(canvas, seed=rng.integers(0, 2**31 - 1))
         cells_in_frame(np.asarray(canvas))  # guard must see pre-underwater colors
         turb = turb if turb is not None else TURB[int(rng.integers(0, len(TURB)))]
         canvas = apply_underwater(canvas, turbidity=turb,
-                                  seed=rng.integers(0, 2**31 - 1))
+                                  seed=rng.integers(0, 2**31 - 1),
+                                  caustics_scale=cscale)
     # sheet must be detectable BEFORE unwrap, else rectify's fallback leaves a
     # warped grid in front of the fixed head (the bug rectify removes). Flag
     # it so the worker resamples rather than keeping a broken sample.
@@ -75,8 +89,9 @@ def cells_in_frame(canvas_np):
     a = canvas_np.astype(int)
     green = (np.abs(a[:, :, 0] - 34) + np.abs(a[:, :, 1] - 139)
              + np.abs(a[:, :, 2] - 34)) < 45
+    # tight: the laminate border (235,240,245) is sheet, not a cell
     white = (np.abs(a[:, :, 0] - 245) + np.abs(a[:, :, 1] - 245)
-             + np.abs(a[:, :, 2] - 245)) < 45
+             + np.abs(a[:, :, 2] - 245)) < 10
     cell = green | white
     w = cell.shape[1]
     strips = [cell[:2, :], cell[-2:, :], cell[:, :2], cell[:, -2:]]

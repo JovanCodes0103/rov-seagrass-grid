@@ -1,5 +1,7 @@
 # generated datasets (1.4 GB) — regenerate with make_dataset.py
 data/
+# pre-realism split archive (old-detector canonicals, regression baseline)
+data_pre_realistic/
 
 # trained weights — regenerate with train.py
 *.pt

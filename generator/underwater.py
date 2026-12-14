@@ -64,14 +64,16 @@ def add_particles(img, density=0.001, seed=None):
     return _to_img(a)
 
 
-def apply_underwater(img, turbidity="medium", seed=None):
+def apply_underwater(img, turbidity="medium", seed=None, caustics_scale=1.0):
     """One pass: tint, light falloff, caustics, particles, blur, vignette, noise.
 
+    caustics_scale >1 models sunlit pool water where floor caustics outshine
+    the sheet's white cells (real venue photos); 1.0 keeps the MATE presets.
     Returns PIL Image, same size as input.
     """
     if turbidity not in PRESETS:
         raise ValueError(f"turbidity must be one of {sorted(PRESETS)}, got {turbidity!r}")
-    p = PRESETS[turbidity]
+    p = dict(PRESETS[turbidity], caustics=PRESETS[turbidity]["caustics"] * caustics_scale)
     rng = np.random.default_rng(seed)
     a = _to_float(img)
     h, w = a.shape[:2]
