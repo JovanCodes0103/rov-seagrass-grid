@@ -6,8 +6,9 @@ import tempfile
 
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from flask import Flask, request, render_template_string
+from werkzeug.utils import safe_join
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import GridNet
@@ -32,7 +33,7 @@ body { font-family: sans-serif; max-width: 800px; margin: 40px auto; padding: 0 
 .upload { border: 2px dashed #ccc; padding: 40px; text-align: center; margin: 20px 0; }
 .upload:hover { border-color: #4CAF50; }
 img { max-width: 100%; margin: 10px 0; }
-.grid { font-family: monospace; font-size: 14px; line-height: 1.2; background: #f0f0f0; padding: 10px; }
+.grid { font-family: monospace; font-size: 14px; line-height: 1.2; background: #f0f0f0; padding: 10px; white-space: pre; }
 .result { background: #e8f5e9; padding: 15px; margin: 10px 0; border-left: 4px solid #4CAF50; }
 </style>
 </head>
@@ -86,7 +87,10 @@ class Result:
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    test_images = sorted(os.listdir(os.path.join(HOME, "test_images"))) if os.path.exists(os.path.join(HOME, "test_images")) else []
+    test_dir = os.path.join(HOME, "test_images")
+    test_images = sorted(f for f in os.listdir(test_dir)
+                         if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp"))) \
+        if os.path.isdir(test_dir) else []
     if request.method == "GET":
         return render_template_string(HTML, result=None, test_images=test_images)
 
@@ -94,7 +98,10 @@ def index():
     if not file:
         return "No file", 400
 
-    raw = Image.open(file).convert("RGB")
+    try:
+        raw = Image.open(file).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return "Not a readable image", 400
     original_b64 = _img_to_b64(raw)
     found = sheet_corners(raw) is not None
     canon = rectify(raw, IMG)
@@ -119,10 +126,13 @@ def index():
 
 @app.route("/test/<path:filename>")
 def test_img(filename):
-    path = os.path.join(HOME, "test_images", filename)
-    if not os.path.exists(path):
+    path = safe_join(os.path.join(HOME, "test_images"), filename)
+    if path is None or not os.path.isfile(path):
         return "Not found", 404
-    raw = Image.open(path).convert("RGB")
+    try:
+        raw = Image.open(path).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return "Not a readable image", 404
     original_b64 = _img_to_b64(raw)
     found = sheet_corners(raw) is not None
     canon = rectify(raw, IMG)
@@ -153,4 +163,5 @@ def _img_to_b64(img):
     return base64.b64encode(buf.getvalue()).decode()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)  # localhost only, no debugger
+    # localhost only, no debugger; PORT overrides for preview harness / busy 5000
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=False)
