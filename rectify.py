@@ -78,8 +78,10 @@ def sheet_corners(img):
             out.append(np.linalg.solve(np.stack([n0, n1]), [n0 @ c0, n1 @ c1]))
         except np.linalg.LinAlgError:
             return None  # parallel edges (degenerate quad): caller falls back
-    scale = img.size[0] / DET
-    return [(float(x * scale), float(y * scale)) for x, y in out]
+    # detection space is square (DET×DET) regardless of input aspect: map x
+    # and y back with separate scales, else non-square photos unwrap wrong.
+    sx, sy = img.size[0] / DET, img.size[1] / DET
+    return [(float(x * sx), float(y * sy)) for x, y in out]
 
 
 def rectify(img, out_size=160):
