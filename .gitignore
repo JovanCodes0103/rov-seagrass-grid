@@ -17,3 +17,6 @@ __pycache__/
 
 # os
 .DS_Store
+
+# editor/tooling config
+.claude/
