@@ -113,8 +113,9 @@ def main():
             best = ca
             torch.save({"state_dict": model.state_dict()}, OUT)
 
-    torch.save({"state_dict": model.state_dict()}, OUT)
-    print(f"saved {OUT}")
+    # no final save: the loop already checkpointed the best-val epoch, and an
+    # unconditional save here would overwrite it with a possibly worse last epoch
+    print(f"saved {OUT} (best val cell {best:.4f})")
     # final line, easy to grep
     ca, ex, mae, ec = evaluate(model, Xv, Yv, dev=dev)
     cc, cex, cmae, cec = evaluate(model, Xc, Yc, dev=dev)
