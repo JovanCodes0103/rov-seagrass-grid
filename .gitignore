@@ -1,0 +1,19 @@
+# generated datasets (1.4 GB) — regenerate with make_dataset.py
+data/
+
+# trained weights — regenerate with train.py
+*.pt
+
+# test/sample images — regenerate with the generator
+test_images/
+samples/
+
+# python
+__pycache__/
+*.pyc
+
+# logs
+*.log
+
+# os
+.DS_Store
