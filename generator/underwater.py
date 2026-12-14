@@ -109,7 +109,11 @@ def apply_underwater(img, turbidity="medium", seed=None):
 
 
 if __name__ == "__main__":
-    from grid_core import render_grid
+    import sys
+
+    # repo root on path so the demo works both as a script and via -m
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from generator.grid_core import render_grid
 
     out_dir = Path(__file__).resolve().parent.parent / "samples"
     out_dir.mkdir(exist_ok=True)

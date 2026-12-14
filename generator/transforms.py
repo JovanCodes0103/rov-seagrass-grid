@@ -100,13 +100,15 @@ def apply_all(img, seed=None):
 if __name__ == "__main__":
     import sys
 
+    # repo root on path so the demo works both as a script and via -m
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     samples_dir = Path(__file__).resolve().parent.parent / "samples"
     samples_dir.mkdir(exist_ok=True)
     src = samples_dir / "grid_sample.png"
     if not src.exists():
         # generate via grid_core
-        from generator import grid_core
-        img, _, _ = grid_core.render_grid(seed=42)
+        from generator.grid_core import render_grid
+        img, _, _ = render_grid(seed=42)
         img.save(src)
     else:
         img = Image.open(src)

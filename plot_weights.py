@@ -51,10 +51,9 @@ def plot_conv1(m, out):
 
 
 def plot_head(m, out):
-    """3D surface of the strided 4×4 head: effective per-channel weight
-    magnitude (L1 sum over the 4×4 kernel pixels), 128 channels as a 16×8
-    value plane. Z = weight; spikes = channels driving a cell green."""
-    w = m.features[11].weight.detach().numpy()[0]     # (128, 4, 4)
+    """3D surface of the 1×1 head (v3): per-channel |weight|, 128 channels
+    as a 16×8 value plane. Z = weight; spikes = channels driving a cell green."""
+    w = m.features[11].weight.detach().numpy()[0]     # (128, 1, 1) v3 head
     chan = np.abs(w).sum(axis=(1, 2))                  # 128 scalars
     rows, cols = 16, 8
     W = chan.reshape(rows, cols)
@@ -62,7 +61,7 @@ def plot_head(m, out):
     fig = plt.figure(figsize=(10, 7))
     ax = fig.add_subplot(111, projection="3d")
     ax.plot_surface(x, y, W, cmap="RdYlGn", edgecolor="k", linewidth=0.3)
-    ax.set_title("head 4×4 conv per-channel L1 weight (128 channels → 16×8 surface)")
+    ax.set_title("head 1×1 conv per-channel |weight| (128 channels → 16×8 surface)")
     ax.set_xlabel("col")
     ax.set_ylabel("channel row")
     ax.set_zlabel("weight |L1|")

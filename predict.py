@@ -39,7 +39,7 @@ def read_geometric(img):
 
 
 def load(path, net_path, thresh=0.5):
-    """Returns (mask, count, detected, certainty_ok)."""
+    """Returns (mask, count, detected)."""
     model = GridNet()
     ckpt = torch.load(net_path, map_location="cpu", weights_only=True)
     model.load_state_dict(ckpt["state_dict"])

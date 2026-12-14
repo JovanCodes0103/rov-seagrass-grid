@@ -4,7 +4,8 @@
 The base model (train.py) misreads a few frames at 'high' turbidity: the
 naive luminance read of the same rectified image is 100%, so the pixels
 carry the answer — the CNN just under-saw high-turb frames (20% of generic
-data). Oversample: 25% base pool + 75% forced-high per batch, 25 epochs.
+data). Oversample: 50% base pool + 50% forced-high per batch, 25 epochs
+(the generic half guards against catastrophic forgetting).
 
 Run:  /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 train_highturb.py
 Out:  model.pt (replaces base weights; base saved as model_base.pt first)
@@ -27,7 +28,7 @@ BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model_base.pt")
 EPOCHS = 25
 BATCH = 128
 LR = 3e-4          # warm-start: lower than base LR
-HIGH_FRAC = 0.75   # per-batch share of forced-high frames
+HIGH_FRAC = 0.5    # per-batch share of forced-high frames
 
 
 def load_split(name):
@@ -70,16 +71,17 @@ def main():
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     lossfn = nn.BCEWithLogitsLoss()
     nh, nt = len(Xh), len(Xt)
-    n = BATCH // 2  # half-batch pieces: high + generic
+    n_high = int(BATCH * HIGH_FRAC)  # batch pieces: high + generic
+    n_gen = BATCH - n_high
     for ep in range(EPOCHS):
         t0 = time.time()
         model.train()
         oh = torch.randperm(nh)
         og = torch.randperm(nt)
         tot, nb = 0.0, 0
-        for s in range(0, min(nh, nt) - n + 1, n):
-            h = oh[s : s + n]
-            g = og[s : s + n]
+        for s in range(0, min(nh - n_high, nt - n_gen) + 1, BATCH):
+            h = oh[s : s + n_high]
+            g = og[s : s + n_gen]
             x = torch.cat([Xh[h], Xt[g]])
             y = torch.cat([Yh[h], Yt[g]])
             x, y = x.to(dev), y.to(dev)

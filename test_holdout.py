@@ -52,6 +52,7 @@ def main():
     # pass gate: 99.9% exact grid (user's bar)
     gate = exact >= 0.999
     print("PASS 99.9%" if gate else "FAIL 99.9%")
+    sys.exit(0 if gate else 1)
 
 
 if __name__ == "__main__":
